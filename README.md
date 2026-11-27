@@ -8,11 +8,13 @@ Ansible collection of roles for a fleet of FreshPi-managed Raspberry Pis
 | `rushwilt.pi.dhcp_to_static`        | rewrite DHCP-issued network settings as static, keeping IP/gateway/DNS/NTP |
 | `rushwilt.pi.tpm`                   | bring up the SPI TPM 2.0 module (device-tree overlay + `tpm2-tools`)    |
 | `rushwilt.pi.luks_sd_tpm`           | SD card as a LUKS data volume only the board's TPM can unseal, at the configured mountpoint (default `/opt`) |
+| `rushwilt.pi.rtc_battery`           | Raspberry Pi 5 RTC battery: trickle charger on for the rechargeable ML-2020, off otherwise |
 
 Each role is documented in its own directory — see
 [`roles/dhcp_to_static/README.md`](roles/dhcp_to_static/README.md),
-[`roles/tpm/README.md`](roles/tpm/README.md) and
-[`roles/luks_sd_tpm/README.md`](roles/luks_sd_tpm/README.md) for
+[`roles/tpm/README.md`](roles/tpm/README.md),
+[`roles/luks_sd_tpm/README.md`](roles/luks_sd_tpm/README.md) and
+[`roles/rtc_battery/README.md`](roles/rtc_battery/README.md) for
 requirements, role variables and notes.
 
 ## Installation

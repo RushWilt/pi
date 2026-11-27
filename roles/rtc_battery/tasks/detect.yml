@@ -1,0 +1,61 @@
+---
+# Work out whether this host has the Raspberry Pi 5 RTC charger, where
+# its boot configuration is, and what the charger and battery read now.
+
+- name: Refuse to run unprivileged
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['user_id'] == 'root'
+    fail_msg: >-
+      This role rewrites the boot configuration;
+      run the play with become: true.
+
+- name: Look for the Raspberry Pi firmware boot configuration
+  ansible.builtin.stat:
+    path: /boot/firmware/config.txt
+  register: rtc_battery_fw_config
+
+- name: Look for the legacy boot configuration
+  ansible.builtin.stat:
+    path: /boot/config.txt
+  register: rtc_battery_legacy_config
+
+# The Pi 5's RTC (rpi-rtc) exposes its charger and battery here; the
+# Pi 4 and earlier have no RTC and no such files.
+- name: Look for the RTC charger
+  ansible.builtin.stat:
+    path: /sys/class/rtc/rtc0/charging_voltage
+  register: rtc_battery_sysfs
+
+- name: Read the charger and battery voltages
+  ansible.builtin.slurp:
+    path: "/sys/class/rtc/rtc0/{{ item }}"
+  loop: [charging_voltage, battery_voltage]
+  register: rtc_battery_read
+  when: rtc_battery_sysfs.stat.exists
+
+- name: Compute the support verdict
+  ansible.builtin.set_fact:
+    rushwilt_rtc_battery_supported: >-
+      {{ (rtc_battery_fw_config.stat.exists or rtc_battery_legacy_config.stat.exists)
+         and rtc_battery_sysfs.stat.exists }}
+    rushwilt_rtc_battery_config: >-
+      {%- if rtc_battery_fw_config.stat.exists -%}
+      /boot/firmware/config.txt
+      {%- elif rtc_battery_legacy_config.stat.exists -%}
+      /boot/config.txt
+      {%- endif -%}
+    rushwilt_rtc_battery_charging_uv: >-
+      {{ (rtc_battery_read.results[0].content | b64decode | trim | int)
+         if rtc_battery_sysfs.stat.exists else 0 }}
+    rushwilt_rtc_battery_uv: >-
+      {{ (rtc_battery_read.results[1].content | b64decode | trim | int)
+         if rtc_battery_sysfs.stat.exists else 0 }}
+    rushwilt_rtc_battery_unsupported_reason: >-
+      {%- if not (rtc_battery_fw_config.stat.exists or rtc_battery_legacy_config.stat.exists) -%}
+      no Raspberry Pi boot configuration found
+      (neither /boot/firmware/config.txt nor /boot/config.txt).
+      {%- else -%}
+      no RTC charger (/sys/class/rtc/rtc0/charging_voltage):
+      not a Raspberry Pi 5.
+      {%- endif -%}

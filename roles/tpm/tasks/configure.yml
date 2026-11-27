@@ -3,12 +3,15 @@
 # the userspace tools.  The settings take effect on the next boot, when
 # the firmware applies them to the device tree.
 
+# After the first [all]: a later one may sit in a block another role
+# owns and rewrites (a hardening role's marked block, say).
 - name: Ensure the SPI controller is enabled
   ansible.builtin.lineinfile:
     path: "{{ rushwilt_tpm_config }}"
     line: "dtparam={{ rushwilt_tpm_dtparam }}"
     regex: '^dtparam={{ rushwilt_tpm_dtparam }}$'
     insertafter: '^\[all\]$'
+    firstmatch: true
   register: dtparam_line
 
 - name: Ensure the TPM overlay is applied at boot
@@ -17,6 +20,7 @@
     line: "dtoverlay={{ rushwilt_tpm_dtoverlay }}"
     regex: '^dtoverlay={{ rushwilt_tpm_dtoverlay }}$'
     insertafter: '^\[all\]$'
+    firstmatch: true
   register: dtoverlay_line
 
 - name: Install the tpm2 tools

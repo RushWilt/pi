@@ -2,6 +2,28 @@
 
 All notable changes to the `rushwilt.pi` collection.
 
+## 1.5.0 — 2026-11-27
+
+### Added
+
+- **rtc_battery** — new role: the Raspberry Pi 5 RTC battery's trickle
+  charger. `rushwilt_rtc_battery: ml2020` (the official rechargeable
+  battery) sets `dtparam=rtc_bbat_vchg=3000000` in the boot
+  configuration and reboots the board in place to apply it; `none` (the
+  default) keeps the charger off and removes the line. The battery is
+  stated, not detected: its voltage cannot tell a flat ML-2020 from an
+  empty socket, nor a CR2032 (never to be charged) from a charged
+  ML-2020. The role reports the charger and battery voltages; boards
+  without the Pi 5 RTC are a clean no-op.
+
+### Fixed
+
+- **tpm** — the firmware settings go after the first `[all]` of the
+  boot configuration, not the last: a later `[all]` may sit in a block
+  another role owns and rewrites (a hardening role's marked block),
+  which then dropped the TPM settings. Lines already in place are not
+  moved.
+
 ## 1.4.0 — 2026-11-19
 
 ### Added

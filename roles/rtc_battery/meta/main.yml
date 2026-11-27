@@ -1,0 +1,27 @@
+---
+dependencies: []
+galaxy_info:
+  author: rushwilt
+  description: >-
+    Turns the Raspberry Pi 5 RTC battery's trickle charger on for the
+    official rechargeable battery (Panasonic ML-2020) with
+    dtparam=rtc_bbat_vchg in the boot configuration, or off for none or
+    a non-rechargeable cell, reboots the board in place to apply it and
+    reports the battery voltage.  Boards without the Pi 5 RTC come back
+    as a clean no-op.
+  license: Apache-2.0
+  min_ansible_version: '2.20'
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+    - name: Ubuntu
+      versions:
+        - '24.04'
+        - '26.04'
+  tags:
+    - rtc
+    - battery
+    - firmware
+    - raspberry-pi

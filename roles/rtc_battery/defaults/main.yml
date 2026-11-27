@@ -1,0 +1,22 @@
+---
+# The battery fitted to the Raspberry Pi 5's RTC socket (J5):
+#   none    nothing, or a cell that must not be charged (e.g. a
+#           CR2032): the trickle charger stays off, and the role removes
+#           a charging line it finds;
+#   ml2020  the official Raspberry Pi 5 RTC battery (Panasonic ML-2020,
+#           rechargeable lithium manganese): the charger is turned on at
+#           rushwilt_rtc_battery_charge_uv.
+# Stated, not detected: with the charger off a flat ML-2020 and an empty
+# socket both read about 0 V and a CR2032 reads like a charged ML-2020;
+# with it on, an empty socket reads the charging voltage.
+rushwilt_rtc_battery: none
+
+# The charging voltage for an ML-2020, in microvolts (dtparam
+# rtc_bbat_vchg), as Raspberry Pi documents it.
+rushwilt_rtc_battery_charge_uv: 3000000
+
+# Reboot the board in place when the boot configuration changed, as
+# rushwilt.pi.tpm does; when false (or when a leased interface would
+# lose its address across the reboot) the role reports the pending
+# reboot instead.
+rushwilt_rtc_battery_auto_reboot: true

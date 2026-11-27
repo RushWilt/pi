@@ -1,15 +1,16 @@
 ---
 namespace: rushwilt
 name: pi
-version: 1.4.0
+version: 1.5.0
 readme: README.md
 authors:
   - rushwilt
 description: >-
   Roles for provisioning FreshPi-managed Raspberry Pis: convert
   DHCP-managed interfaces to static configuration, bring up the
-  on-board SPI TPM 2.0 module, and provide the SD card as a LUKS
-  data volume that only the board's own TPM can unseal.
+  on-board SPI TPM 2.0 module, provide the SD card as a LUKS
+  data volume that only the board's own TPM can unseal, and charge
+  the Pi 5's RTC battery.
 license:
   - Apache-2.0
 repository: https://github.com/rushwilt/pi

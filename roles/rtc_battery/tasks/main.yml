@@ -1,0 +1,110 @@
+---
+# rushwilt.pi.rtc_battery
+#
+# The Raspberry Pi 5 RTC battery's trickle charger: on for the stated
+# rechargeable battery (dtparam=rtc_bbat_vchg in the boot
+# configuration, applied by the firmware at the next boot), off
+# otherwise; then reports the battery voltage.
+#
+# Boards without the Pi 5 RTC charger come back as a clean no-op.
+
+- name: Refuse check mode
+  ansible.builtin.assert:
+    that:
+      - not ansible_check_mode
+    fail_msg: >-
+      This role rewrites the boot configuration and may reboot the host;
+      it cannot be previewed with --check.
+
+- name: Check the battery setting
+  ansible.builtin.assert:
+    that:
+      - rushwilt_rtc_battery in ['none', 'ml2020']
+      - rushwilt_rtc_battery_charge_uv | int > 0
+    fail_msg: >-
+      rushwilt_rtc_battery is 'none' or 'ml2020' (got
+      '{{ rushwilt_rtc_battery }}'), and rushwilt_rtc_battery_charge_uv
+      a voltage in microvolts.
+    quiet: true
+
+- name: Detect the RTC charger
+  ansible.builtin.import_tasks: detect.yml
+
+- name: No RTC charger on this host
+  ansible.builtin.debug:
+    msg: >-
+      rushwilt.pi.rtc_battery: {{ rushwilt_rtc_battery_unsupported_reason }}
+      Nothing to do.
+  when: not rushwilt_rtc_battery_supported
+
+# After the first [all]: a later one may sit in a block another role
+# owns and rewrites (a hardening role's marked block, say).
+- name: Set the charger in the boot configuration
+  ansible.builtin.lineinfile:
+    path: "{{ rushwilt_rtc_battery_config }}"
+    line: "dtparam=rtc_bbat_vchg={{ rushwilt_rtc_battery_charge_uv | int }}"
+    regex: '^dtparam=rtc_bbat_vchg='
+    insertafter: '^\[all\]$'
+    firstmatch: true
+    state: "{{ 'present' if rushwilt_rtc_battery == 'ml2020' else 'absent' }}"
+  when: rushwilt_rtc_battery_supported
+
+# Pending while the running charger differs from the configured one:
+# also after a run whose reboot was left to the operator.
+- name: Note whether a reboot is pending
+  ansible.builtin.set_fact:
+    rushwilt_rtc_battery_reboot_pending: >-
+      {{ rushwilt_rtc_battery_charging_uv | int
+         != (rushwilt_rtc_battery_charge_uv | int if rushwilt_rtc_battery == 'ml2020' else 0) }}
+  when: rushwilt_rtc_battery_supported
+
+- name: Decide whether the board can be rebooted in place
+  ansible.builtin.set_fact:
+    rushwilt_rtc_battery_reboot_now: >-
+      {{ rushwilt_rtc_battery_reboot_pending
+         and (rushwilt_rtc_battery_auto_reboot | bool)
+         and not (dhcp_to_static_skipped | default({}) | dict2items
+                  | map(attribute='value')
+                  | selectattr('dynamic', 'equalto', true)
+                  | selectattr('gateway', 'defined')
+                  | list | length > 0) }}
+  when: rushwilt_rtc_battery_supported
+
+- name: Reboot the board in place
+  ansible.builtin.include_tasks: reboot.yml
+  when: rushwilt_rtc_battery_reboot_now | default(false) | bool
+
+- name: Report the pending reboot
+  ansible.builtin.debug:
+    msg: >-
+      {{ rushwilt_rtc_battery_config }} now turns the RTC battery charger
+      {{ 'on (' ~ rushwilt_rtc_battery_charge_uv ~ ' uV)' if rushwilt_rtc_battery == 'ml2020' else 'off' }};
+      it runs at {{ rushwilt_rtc_battery_charging_uv }} uV until the board
+      reboots.
+  when:
+    - rushwilt_rtc_battery_supported
+    - rushwilt_rtc_battery_reboot_pending
+    - not (rushwilt_rtc_battery_reboot_now | bool)
+
+- name: Fail when the firmware did not apply the charger
+  ansible.builtin.fail:
+    msg: >-
+      After the reboot the RTC charger runs at
+      {{ rushwilt_rtc_battery_charging_uv }} uV, not the configured
+      {{ rushwilt_rtc_battery_charge_uv if rushwilt_rtc_battery == 'ml2020' else 0 }} uV;
+      check {{ rushwilt_rtc_battery_config }} for a conditional section
+      ([pi4], [cm5], ...) that holds or overrides the line.
+  when:
+    - rushwilt_rtc_battery_reboot_now | default(false) | bool
+    - rushwilt_rtc_battery_charging_uv | int
+      != (rushwilt_rtc_battery_charge_uv | int if rushwilt_rtc_battery == 'ml2020' else 0)
+
+# With the charger on, an empty socket reads the charging voltage: the
+# battery voltage is reported, and says nothing about a battery's presence.
+- name: Report the RTC battery
+  ansible.builtin.debug:
+    msg: >-
+      RTC battery {{ rushwilt_rtc_battery }}: charger
+      {{ rushwilt_rtc_battery_charging_uv }} uV, battery
+      {{ rushwilt_rtc_battery_uv }} uV.
+  when: rushwilt_rtc_battery_supported
